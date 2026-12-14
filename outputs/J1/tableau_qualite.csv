@@ -1,0 +1,8 @@
+contrôle,résultat,décision,justification
+CustomerID manquant,135080,"gardé pour le CA, exclu du RFM",ce sont de vraies ventes mais sans client à segmenter
+Description manquante,1454,pas de traitement,la colonne ne sert pas au calcul du CA
+Doublons exacts,5268,supprimés,"même facture, produit, quantité et heure : sinon CA compté deux fois"
+Quantity <= 0,10624,exclues,"retours et annulations, pas des ventes"
+UnitPrice <= 0,2517,exclues,pas de chiffre d'affaires
+Annulations (C) et ajustements (A),9291,exclues,ce ne sont pas des ventes
+Codes non-produits,2995,"POST, DOT, M, ... et gift_* exclus","frais de port, commissions, bons cadeaux"
