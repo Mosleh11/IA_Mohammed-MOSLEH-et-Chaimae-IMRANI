@@ -1,0 +1,14 @@
+== API démarrée : clic sur « Prédire » (date par défaut 2011-12-12) ==
+exception : False | info permanent : Modèle entraîné sur les ventes de décembre 2010 à décembre 2 ...
+metric : CA prévu = 42 288 £
+metric : Erreur moyenne du modèle sur le test (MAE) = 13 478 £
+avertissements : []
+
+== API démarrée : date lointaine 2012-06-04 ==
+avertissements : ["Date à plus de 90 jours de la fin des données d'entraînement (2011-12-08) : risque de dérive"]
+
+== API démarrée : samedi 2011-12-10 ==
+erreurs : ['Erreur 400 : Aucune vente observée le samedi : prévision refusée']
+
+== API arrêtée (port fermé) ==
+exception : False | erreurs : ["API injoignable à l'adresse http://127.0.0.1:9. Lancez-la avec : uvicorn api.main:app --reload"]

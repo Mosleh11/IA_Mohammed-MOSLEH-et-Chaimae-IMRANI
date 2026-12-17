@@ -16,9 +16,23 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PredictionInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"example": {
+            "target_date": "2011-12-12",
+            "last_28_days_revenue": [42000, 0, 35000, 51000, 47000, 39000, 60000] * 4,
+        }},
+    )
     target_date: date
-    # ... compléter : last_28_days_revenue, liste de 28 montants positifs ou nuls (J-28 ... J-1)
+    last_28_days_revenue: list[float] = Field(min_length=28, max_length=28,
+                                              description="CA de J-28 à J-1 en £ (0 pour un jour fermé)")
+
+    @field_validator("last_28_days_revenue")
+    @classmethod
+    def pas_de_montant_negatif(cls, valeurs: list[float]) -> list[float]:
+        if any(v < 0 for v in valeurs):
+            raise ValueError("les montants doivent être positifs ou nuls")
+        return valeurs
 
 
 class PredictionOutput(BaseModel):

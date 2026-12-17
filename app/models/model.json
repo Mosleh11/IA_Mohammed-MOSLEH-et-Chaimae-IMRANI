@@ -1,0 +1,37 @@
+{
+  "model_name": "Ridge - prévision du CA journalier (projet C)",
+  "model_version": "1.0.0",
+  "created_at_utc": "2026-12-17T14:34:26+00:00",
+  "python": "3.11.15",
+  "scikit_learn": "1.9.1",
+  "random_state": 42,
+  "alpha": 34.7,
+  "training_data": "data/processed/projet_C/daily_sales.csv",
+  "training_data_sha256": "65bdccd85e001d9b8e4379a424e012acff70adc8af552aec26e911278233b533",
+  "features": [
+    "lag_7",
+    "lag_14",
+    "roll_mean_7",
+    "roll_mean_28",
+    "roll_std_7",
+    "dow_1",
+    "dow_2",
+    "dow_3",
+    "dow_4",
+    "dow_5",
+    "dow_6"
+  ],
+  "test_metrics": {
+    "mae": 13478.4305,
+    "rmse": 18406.731,
+    "r2": 0.0029,
+    "biais_moyen": -10583.6138,
+    "mae_naif_j7": 13891.5773
+  },
+  "test_period": [
+    "2011-09-30",
+    "2011-12-08"
+  ],
+  "training_period_end": "2011-12-08",
+  "limits": "Entraîné sur un seul an (2010-2011) ; aucune donnée de stock ; sous-estime la haute saison ; aucune vente le samedi."
+}

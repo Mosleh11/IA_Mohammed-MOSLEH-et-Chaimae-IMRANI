@@ -25,3 +25,13 @@ Groupe : Chaimae IMRANI, Mohammed MOSLEH
 | 3.1 à 3.3 (validation croisée, optimisation, test) | Chaimae IMRANI |
 | 3.4 et 3.5 (réseau de neurones) | Mohammed MOSLEH |
 | 3.6 (comparaison, limites) | Chaimae IMRANI et Mohammed MOSLEH |
+
+## Jour 4
+
+| Étapes | Qui |
+|---|---|
+| 4.1 (entraînement, sérialisation) | Chaimae IMRANI et Mohammed MOSLEH |
+| 4.2 et 4.3 (API, erreurs) | Mohammed MOSLEH |
+| 4.4 (interface Streamlit) | Chaimae IMRANI |
+| 4.5 (tests) et 4.6.a (README) | Chaimae IMRANI |
+| 4.6.b et 4.6.c (note méthodologique, MLOps) | Chaimae IMRANI et Mohammed MOSLEH |

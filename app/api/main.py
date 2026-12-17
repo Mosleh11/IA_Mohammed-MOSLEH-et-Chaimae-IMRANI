@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import date
 from pathlib import Path
 
 import joblib
@@ -39,17 +40,35 @@ def health() -> dict:
     return {"status": "ok", "model_loaded": model is not None, "model_version": meta.get("model_version")}
 
 
-# TODO 4.3.a — Gestion des erreurs : 503 si le modèle est absent, 400 pour une règle métier,
-#              gestionnaire global qui renvoie un 500 générique et journalise la trace côté serveur.
+def modele_disponible() -> None:
+    if model is None:
+        raise HTTPException(status_code=503, detail="Modèle non chargé : lancez d'abord python train_model.py")
+
+
+@app.exception_handler(Exception)
+async def erreur_inattendue(request: Request, exc: Exception) -> JSONResponse:
+    log.exception("erreur sur %s", request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Erreur interne"})
 
 
 @app.post("/predict", response_model=PredictionOutput)
 def predict(payload: PredictionInput) -> PredictionOutput:
-    # TODO 4.2.b — Construire l'entrée du modèle, prédire, appliquer le seuil, renvoyer PredictionOutput.
-    # TODO 4.2.c — Ajouter les avertissements métier (voir le document de TP).
-    if model is None:
-        raise HTTPException(status_code=503, detail="Modèle non chargé : lancez d'abord python train_model.py")
-    raise HTTPException(status_code=501, detail="Endpoint à implémenter (TODO 4.2.b)")
+    modele_disponible()
+    if payload.target_date.weekday() == 5:
+        raise HTTPException(status_code=400, detail="Aucune vente observée le samedi : prévision refusée")
 
+    X = sales_features([payload.target_date], [payload.last_28_days_revenue])
+    prevision = max(0.0, float(model.predict(X)[0]))
 
-# Complémentaire C4.1 — fiche du modèle
+    warnings = []
+    fin = meta.get("training_period_end")
+    if fin and (payload.target_date - date.fromisoformat(fin)).days > 90:
+        warnings.append(f"Date à plus de 90 jours de la fin des données d'entraînement ({fin}) : risque de dérive")
+
+    return PredictionOutput(
+        target_date=payload.target_date,
+        predicted_revenue=round(prevision, 2),
+        model_mae_on_test=meta.get("test_metrics", {}).get("mae"),
+        model_version=meta.get("model_version", "inconnue"),
+        warnings=warnings,
+    )

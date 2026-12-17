@@ -43,28 +43,63 @@ def sha256(path: Path) -> str:
 
 
 def main() -> None:
-    # TODO 4.1.a — Charger les données du projet avec un chemin relatif à DATA.
-    fichier = DATA / "..."
-    ...
+    # 4.1.a — données : pour chaque jour ouvert et complet (i >= 28), les 28 CA précédents
+    fichier = DATA / "projet_C" / "daily_sales.csv"
+    ds = pd.read_csv(fichier, parse_dates=["date"])
+    rev = ds["revenue"].to_numpy()
+    dates, lignes, y = [], [], []
+    for i in range(28, len(ds)):
+        if ds.loc[i, "has_sales"] == 1 and ds.loc[i, "is_partial_day"] == 0:
+            dates.append(ds.loc[i, "date"])
+            lignes.append(rev[i - 28:i])
+            y.append(rev[i])
+    X = sales_features(dates, np.array(lignes))
+    y = np.array(y)
 
-    # TODO 4.1.b — Reproduire EXACTEMENT le découpage du J3 (développement / test).
-    ...
+    # 4.1.b — même découpage chronologique qu'au J3 : test = 60 derniers jours
+    X_dev, y_dev = X.iloc[:-60], y[:-60]
+    X_test, y_test = X.iloc[-60:], y[-60:]
 
-    # TODO 4.1.c — Construire le Pipeline COMPLET avec le modèle optimisé du J3 (et choisir le seuil hors-échantillon).
-    modele = Pipeline([...])
+    # 4.1.c — pipeline complet, réglages optimisés du J3 (Ridge, alpha = 34,7)
+    modele = Pipeline([("scale", StandardScaler()), ("model", Ridge(alpha=34.7))])
 
-    # TODO 4.1.d — Entraîner sur le jeu de développement et évaluer UNE fois sur le test.
-    metriques = {}
-
-    # TODO 4.1.e — Sérialiser le Pipeline dans models/model.joblib et écrire la fiche models/model.json.
-    fiche = {
-        "model_name": "...",
-        "model_version": MODEL_VERSION,
-        # date, versions Python / scikit-learn, fichier de données et empreinte SHA-256,
-        # variables attendues, seuil, métriques de test, limites...
+    # 4.1.d — entraînement sur le développement, évaluation une seule fois sur le test
+    modele.fit(X_dev, y_dev)
+    pred = modele.predict(X_test)
+    metriques = {
+        "mae": round(mean_absolute_error(y_test, pred), 4),
+        "rmse": round(float(np.sqrt(mean_squared_error(y_test, pred))), 4),
+        "r2": round(r2_score(y_test, pred), 4),
+        "biais_moyen": round(float(np.mean(pred - y_test)), 4),
+        "mae_naif_j7": round(mean_absolute_error(y_test, X_test["lag_7"]), 4),
     }
+    print("Métriques de test :", metriques)
+
+    # pour la production : ré-entraînement sur tout l'historique
+    modele.fit(X, y)
+
+    # 4.1.e — sérialisation et fiche du modèle
     MODELS.mkdir(exist_ok=True)
-    print("À compléter : voir les TODO 4.1.a à 4.1.e")
+    joblib.dump(modele, MODELS / "model.joblib", compress=3)
+    fiche = {
+        "model_name": "Ridge - prévision du CA journalier (projet C)",
+        "model_version": MODEL_VERSION,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "python": platform.python_version(),
+        "scikit_learn": sklearn.__version__,
+        "random_state": SEED,
+        "alpha": 34.7,
+        "training_data": str(fichier.relative_to(ROOT)).replace("\\", "/"),
+        "training_data_sha256": sha256(fichier),
+        "features": FEATS,
+        "test_metrics": metriques,
+        "test_period": [str(dates[-60].date()), str(dates[-1].date())],
+        "training_period_end": str(dates[-1].date()),
+        "limits": "Entraîné sur un seul an (2010-2011) ; aucune donnée de stock ; "
+                  "sous-estime la haute saison ; aucune vente le samedi.",
+    }
+    (MODELS / "model.json").write_text(json.dumps(fiche, indent=2, ensure_ascii=False), encoding="utf-8")
+    print("Modèle et fiche écrits dans", MODELS.relative_to(HERE))
 
 
 if __name__ == "__main__":

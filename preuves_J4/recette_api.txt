@@ -1,0 +1,29 @@
+Recette manuelle de l'API (étape 4.3.b) - requêtes envoyées à http://127.0.0.1:8000/predict
+
+## 1. Requête valide (exemple)
+Code HTTP : 200
+Réponse : {"target_date": "2011-12-12", "predicted_revenue": 46947.26, "model_mae_on_test": 13478.4305, "model_version": "1.0.0", "warnings": []}
+
+## 2. Valeur hors bornes : liste de 27 valeurs
+Code HTTP : 422
+Réponse : {"detail": [{"type": "too_short", "loc": ["body", "last_28_days_revenue"], "msg": "List should have at least 28 items after validation, not 27", "input": [42000, 0, 35000, 51000, 47000, 39000, 60000, 42000, 0, 35000, 51000, 47000, 39000, 60000, 42000, 0, 35000, 51000, 47000, 39000, 60000, 42000, 0, 35000, 51000, 47000, 39000], "ctx": {"field_type": "List", "min_length": 28, "actual_length": 27}}]}
+
+## 3. Montant négatif
+Code HTTP : 422
+Réponse : {"detail": [{"type": "value_error", "loc": ["body", "last_28_days_revenue"], "msg": "Value error, les montants doivent être positifs ou nuls", "input": [-5.0, 0, 35000, 51000, 47000, 39000, 60000, 42000, 0, 35000, 51000, 47000, 39000, 60000, 42000, 0, 35000, 51000, 47000, 39000, 60000, 42000, 0, 35000, 51000, 47000, 39000, 60000], "ctx": {"error": {}}}]}
+
+## 4. Champ manquant : corps sans la liste
+Code HTTP : 422
+Réponse : {"detail": [{"type": "missing", "loc": ["body", "last_28_days_revenue"], "msg": "Field required", "input": {"target_date": "2011-12-12"}}]}
+
+## 5. Champ en trop : 'revenue' ajouté
+Code HTTP : 422
+Réponse : {"detail": [{"type": "extra_forbidden", "loc": ["body", "revenue"], "msg": "Extra inputs are not permitted", "input": 1000}]}
+
+## 6. Samedi (2011-12-10)
+Code HTTP : 400
+Réponse : {"detail": "Aucune vente observée le samedi : prévision refusée"}
+
+## 7. Date lointaine (2012-06-04, lundi) : avertissement
+Code HTTP : 200
+Réponse : {"target_date": "2012-06-04", "predicted_revenue": 46947.26, "model_mae_on_test": 13478.4305, "model_version": "1.0.0", "warnings": ["Date à plus de 90 jours de la fin des données d'entraînement (2011-12-08) : risque de dérive"]}

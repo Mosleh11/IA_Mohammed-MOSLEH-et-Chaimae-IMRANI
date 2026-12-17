@@ -25,8 +25,41 @@ def test_health():
     assert r.json()["status"] == "ok"
 
 
-# TODO 4.5.a — Test d'une prédiction valide : statut 200, format de la réponse, bornes de la valeur prédite.
-# TODO 4.5.b — Test d'une valeur hors bornes -> 422.
-# TODO 4.5.c — Test d'un champ manquant -> 422.
-# TODO 4.5.d — Test d'un champ en trop -> 422.
-# TODO 4.5.e — Test de cohérence métier (voir le document de TP).
+@avec_modele
+def test_prediction_valide():
+    r = client.post("/predict", json=EXEMPLE)
+    assert r.status_code == 200
+    corps = r.json()
+    for champ in ["target_date", "predicted_revenue", "model_mae_on_test", "model_version", "warnings"]:
+        assert champ in corps
+    assert corps["predicted_revenue"] >= 0
+    assert corps["target_date"] == EXEMPLE["target_date"]
+
+
+@pytest.mark.parametrize("liste", [[1000.0] * 27, [1000.0] * 29, [-5.0] + [1000.0] * 27])
+def test_valeur_hors_bornes(liste):
+    r = client.post("/predict", json={**EXEMPLE, "last_28_days_revenue": liste})
+    assert r.status_code == 422
+
+
+def test_champ_manquant():
+    r = client.post("/predict", json={"target_date": "2011-12-12"})
+    assert r.status_code == 422
+
+
+def test_champ_en_trop():
+    r = client.post("/predict", json={**EXEMPLE, "revenue": 1000})
+    assert r.status_code == 422
+
+
+@avec_modele
+def test_samedi_refuse():
+    r = client.post("/predict", json={**EXEMPLE, "target_date": "2011-12-10"})
+    assert r.status_code == 400
+
+
+@avec_modele
+def test_prevision_jamais_negative():
+    r = client.post("/predict", json={**EXEMPLE, "last_28_days_revenue": [0.0] * 28})
+    assert r.status_code == 200
+    assert r.json()["predicted_revenue"] >= 0
